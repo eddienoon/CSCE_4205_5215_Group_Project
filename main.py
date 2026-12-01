@@ -17,6 +17,7 @@ from metrics import (
     save_predictions,
     summary_table,
 )
+from knn import KNN
 from rbf import rbf_kernel
 from training import predict_logistic, predict_svm, train_logistic, train_rbf_svm
 
@@ -33,6 +34,15 @@ with open("best_params.json") as f:
 print("hardware:", hardware_info(DEVICE))
 print("hyperparameters:", best)
 results = []
+
+# knn "training" just stores the data, so all the cost is in prediction
+k = best["knn"]["k"]
+t0 = time.perf_counter()
+knn_model = KNN(k=k).fit(X_train, y_train)
+t_knn = time.perf_counter() - t0
+results.append(
+    evaluate("KNN", lambda: knn_model.predict(X_test), y_test, s_test, t_knn)
+)
 
 t0 = time.perf_counter()
 log_model = train_logistic(X, y, weight_decay=best["logistic"]["weight_decay"])
